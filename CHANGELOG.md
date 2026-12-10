@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.3](https://github.com/Dalvany/rphonetic/compare/v4.0.2...v4.0.3) - 2026-12-10
+
+### Fixed
+
+- *(match_rating_approach)* count characters, not bytes ([#94](https://github.com/Dalvany/rphonetic/pull/94))
+
 ## [4.0.2](https://github.com/Dalvany/rphonetic/compare/v4.0.1...v4.0.2) - 2026-11-26
 
 ### Fixed
