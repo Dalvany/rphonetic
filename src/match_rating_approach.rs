@@ -151,8 +151,12 @@ impl MatchRatingApproach {
     }
 
     fn left_to_right_then_right_to_left_processing(name1: String, name2: String) -> usize {
-        let mut n1: Vec<char> = name1.chars().collect();
-        let mut n2: Vec<char> = name2.chars().collect();
+        // Letters are compared on the original names, like commons-codec does, so a
+        // letter removed by the left to right pass can still match from the right.
+        let original1: Vec<char> = name1.chars().collect();
+        let original2: Vec<char> = name2.chars().collect();
+        let mut n1 = original1.clone();
+        let mut n2 = original2.clone();
 
         let n1len = n1.len() - 1;
         let n2len = n2.len() - 1;
@@ -162,15 +166,15 @@ impl MatchRatingApproach {
                 break;
             }
 
-            let c1: &char = n1.get(i).unwrap();
-            let c2: &char = n2.get(i).unwrap();
+            let c1: &char = original1.get(i).unwrap();
+            let c2: &char = original2.get(i).unwrap();
             if c1 == c2 {
                 n1[i] = ' ';
                 n2[i] = ' ';
             }
 
-            let c1: &char = n1.get(n1.len() - (i + 1)).unwrap();
-            let c2: &char = n2.get(n2.len() - (i + 1)).unwrap();
+            let c1: &char = original1.get(n1len - i).unwrap();
+            let c2: &char = original2.get(n2len - i).unwrap();
             if c1 == c2 {
                 n1[n1len - i] = ' ';
                 n2[n2len - i] = ' ';
@@ -389,6 +393,23 @@ mod tests {
             ),
             0
         );
+    }
+
+    #[test]
+    fn test_left_to_right_then_right_to_left_bmbx_bn_returns_4() {
+        assert_eq!(
+            MatchRatingApproach::left_to_right_then_right_to_left_processing(
+                "BMBX".to_string(),
+                "BN".to_string()
+            ),
+            4
+        );
+    }
+
+    #[test]
+    fn test_compare_bembex_ben_successfully_matched() {
+        let encoder = MatchRatingApproach;
+        assert!(encoder.is_encoded_equals("Bembex", "Ben"));
     }
 
     #[test]
