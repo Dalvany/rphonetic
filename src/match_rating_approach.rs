@@ -130,8 +130,11 @@ impl MatchRatingApproach {
     }
 
     fn get_first3_last3(value: String) -> String {
-        if value.len() > 6 {
-            format!("{}{}", &value[0..3], &value[value.len() - 3..])
+        let length = value.chars().count();
+        if length > 6 {
+            let first: String = value.chars().take(3).collect();
+            let last: String = value.chars().skip(length - 3).collect();
+            format!("{first}{last}")
         } else {
             value
         }
@@ -174,20 +177,20 @@ impl MatchRatingApproach {
             }
         }
 
-        let r1: String = n1.iter().filter(|c| c != &&' ').collect();
-        let r2: String = n2.iter().filter(|c| c != &&' ').collect();
+        let r1 = n1.iter().filter(|c| c != &&' ').count();
+        let r2 = n2.iter().filter(|c| c != &&' ').count();
 
-        if r1.len() > r2.len() {
-            6usize.abs_diff(r1.len())
+        if r1 > r2 {
+            6usize.abs_diff(r1)
         } else {
-            6usize.abs_diff(r2.len())
+            6usize.abs_diff(r2)
         }
     }
 }
 
 impl Encoder for MatchRatingApproach {
     fn encode(&self, value: &str) -> String {
-        if value.trim().is_empty() || value.trim().len() == 1 {
+        if value.trim().is_empty() || value.trim().chars().count() == 1 {
             return String::new();
         }
 
@@ -204,7 +207,7 @@ impl Encoder for MatchRatingApproach {
             return false;
         }
 
-        if first.trim().len() == 1 || second.trim().len() == 1 {
+        if first.trim().chars().count() == 1 || second.trim().chars().count() == 1 {
             return false;
         }
 
@@ -215,11 +218,14 @@ impl Encoder for MatchRatingApproach {
         let name1 = self.encode(first);
         let name2 = self.encode(second);
 
-        if name1.len().abs_diff(name2.len()) >= 3 {
+        let length1 = name1.chars().count();
+        let length2 = name2.chars().count();
+
+        if length1.abs_diff(length2) >= 3 {
             return false;
         }
 
-        let sum_length = name1.len() + name2.len();
+        let sum_length = length1 + length2;
 
         let min_rating = MatchRatingApproach::get_minimum_rating(sum_length);
         let count = MatchRatingApproach::left_to_right_then_right_to_left_processing(name1, name2);
@@ -508,6 +514,36 @@ mod tests {
     fn test_get_encoding_one_letter_to_nothing() {
         let encoder = MatchRatingApproach;
         assert_eq!(encoder.encode("E"), "");
+    }
+
+    #[test]
+    fn test_get_first3_last3_non_ascii_counts_characters() {
+        assert_eq!(
+            MatchRatingApproach::get_first3_last3("ŁKSZWSK".to_string()),
+            "ŁKSWSK".to_string()
+        );
+    }
+
+    #[test]
+    fn test_get_encoding_non_ascii_names() {
+        let encoder = MatchRatingApproach;
+        assert_eq!(encoder.encode("Łukaszewski"), "ŁKSWSK");
+        assert_eq!(encoder.encode("Włodarczyk"), "WŁDZYK");
+        assert_eq!(encoder.encode("Kozłowski"), "KZŁWSK");
+        assert_eq!(encoder.encode("Żółkiewski"), "ŻŁKWSK");
+    }
+
+    #[test]
+    fn test_get_encoding_one_non_ascii_letter_to_nothing() {
+        let encoder = MatchRatingApproach;
+        assert_eq!(encoder.encode("Ł"), "");
+    }
+
+    #[test]
+    fn test_compare_non_ascii_names_successfully_matched() {
+        let encoder = MatchRatingApproach;
+        assert!(encoder.is_encoded_equals("Kozłowski", "Kozlowski"));
+        assert!(encoder.is_encoded_equals("Żółkiewski", "Zolkiewski"));
     }
 
     #[test]
