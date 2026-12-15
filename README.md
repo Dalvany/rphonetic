@@ -1,3 +1,5 @@
+# Rust phonetic
+
 [![Crate](https://img.shields.io/crates/v/rphonetic.svg)](https://crates.io/crates/rphonetic)
 [![Build Status](https://github.com/Dalvany/rphonetic/actions/workflows/quality.yml/badge.svg)](https://github.com/Dalvany/rphonetic/actions/workflows/quality.yml)
 [![codecov](https://codecov.io/gh/Dalvany/rphonetic/branch/main/graph/badge.svg)](https://codecov.io/gh/Dalvany/rphonetic)
@@ -6,10 +8,11 @@
 [![Crate](https://img.shields.io/crates/d/rphonetic.svg)](https://crates.io/crates/rphonetic)
 [![Crate](https://img.shields.io/crates/l/rphonetic.svg)](https://crates.io/crates/rphonetic)
 
-# Rust phonetic
-
 This is a rust port of v1.15 [Apache commons-codec](https://commons.apache.org/proper/commons-codec/)'s phonetic
 algorithms.
+
+Note : for large data set of words to test for panics and/or compare output with commons-codec
+sse [this comment](https://github.com/Dalvany/rphonetic/issues/93#issuecomment-7613921308).
 
 ## Algorithms
 
@@ -28,7 +31,7 @@ Currently, there are :
 * [Soundex](https://en.wikipedia.org/wiki/Soundex)
 * [Soundex (Refined)](https://en.wikipedia.org/wiki/Soundex)
 
-Please note that most of these algorithms are designed for the Latin alphabet, and they are usually designed for certain use cases (eg. 
+Please note that most of these algorithms are designed for the Latin alphabet, and they are usually designed for certain use cases (eg.
 English names / English dictionary words, ...etc.).
 
 ## Examples
@@ -94,8 +97,6 @@ fn main() -> Result<(), rphonetic::PhoneticError> {
 }
 ```
 
-
-
 ### Match Rating Approach
 
 ```rust
@@ -158,7 +159,6 @@ fn main() {
 }
 ```
 
-
 ### Soundex
 
 ```rust
@@ -202,4 +202,3 @@ cargo bench --bench benchmark -- --save-baseline main
 Do not
 run [Criterion benches on CI](https://bheisler.github.io/criterion.rs/book/faq.html#how-should-i-run-criterionrs-benchmarks-in-a-ci-pipeline)
 .
-
