@@ -15,8 +15,6 @@
  * limitations under the License.
  */
 use std::fmt::{Display, Formatter};
-use std::iter::Peekable;
-use std::str::CharIndices;
 
 use serde::{Deserialize, Serialize};
 
@@ -221,7 +219,7 @@ impl DoubleMetaphone {
             || value.contains("WITZ")
     }
 
-    fn contains(value: &str, start: isize, length: usize, criteria: Vec<&str>) -> bool {
+    fn contains(value: &[char], start: isize, length: usize, criteria: Vec<&str>) -> bool {
         let result = false;
 
         if start < 0 {
@@ -230,15 +228,16 @@ impl DoubleMetaphone {
 
         let start = start as usize;
 
-        if start + length <= value.len() {
-            let target: &str = &value[start..start + length];
-            return criteria.contains(&target);
+        if let Some(target) = value.get(start..start + length) {
+            return criteria
+                .iter()
+                .any(|c| c.chars().eq(target.iter().copied()));
         }
 
         result
     }
 
-    fn contains_array(value: &str, start: isize, length: usize, criteria: &[&str]) -> bool {
+    fn contains_array(value: &[char], start: isize, length: usize, criteria: &[&str]) -> bool {
         let result = false;
 
         if start < 0 {
@@ -246,17 +245,18 @@ impl DoubleMetaphone {
         }
         let start = start as usize;
 
-        if start + length <= value.len() {
-            let target: &str = &value[start..start + length];
-            return criteria.contains(&target);
+        if let Some(target) = value.get(start..start + length) {
+            return criteria
+                .iter()
+                .any(|c| c.chars().eq(target.iter().copied()));
         }
 
         result
     }
 
-    fn char_at(value: &str, index: isize) -> Option<char> {
+    fn char_at(value: &[char], index: isize) -> Option<char> {
         if index >= 0 && (index as usize) < value.len() {
-            return value[index as usize..].chars().next();
+            return value.get(index as usize).copied();
         }
 
         None
@@ -283,10 +283,17 @@ impl DoubleMetaphone {
         let value = &value.to_uppercase();
 
         let slavo_germanic = Self::is_slavo_germanic(value);
+        let silent_start = SILENT_START.iter().any(|sl| value.starts_with(sl));
 
-        let mut iterator: Peekable<CharIndices<'_>> = value.char_indices().peekable();
+        // Work on chars, not bytes: a byte index can fall inside a
+        // multi-byte char (like 'É' in "JOSÉ") and slicing would panic.
+        let mut chars = Vec::with_capacity(value.len());
+        chars.extend(value.chars());
+        let value: &[char] = &chars;
+
+        let mut iterator = value.iter().copied().enumerate();
         let mut char_index: Option<(usize, char)> = iterator.next();
-        if SILENT_START.iter().any(|sl| value.starts_with(sl)) {
+        if silent_start {
             char_index = iterator.next();
         }
 
@@ -390,7 +397,7 @@ impl DoubleMetaphone {
         result
     }
 
-    fn handle_c(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_c(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         if Self::condition_c0(value, index) {
             result.append_char('K', None);
             1
@@ -440,7 +447,7 @@ impl DoubleMetaphone {
         }
     }
 
-    fn condition_c0(value: &str, index: isize) -> bool {
+    fn condition_c0(value: &[char], index: isize) -> bool {
         if Self::contains(value, index, 4, vec!["CHIA"]) {
             return true;
         }
@@ -468,7 +475,7 @@ impl DoubleMetaphone {
         }
     }
 
-    fn handle_ch(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_ch(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         if index > 0 && Self::contains(value, index, 4, vec!["CHAE"]) {
             // Michael
             result.append_char('K', Some('X'));
@@ -489,7 +496,7 @@ impl DoubleMetaphone {
         1
     }
 
-    fn condition_ch0(value: &str, index: isize) -> bool {
+    fn condition_ch0(value: &[char], index: isize) -> bool {
         if index != 0 {
             return false;
         }
@@ -503,7 +510,7 @@ impl DoubleMetaphone {
         !Self::contains(value, 0, 5, vec!["CHORE"])
     }
 
-    fn condition_ch1(value: &str, index: isize) -> bool {
+    fn condition_ch1(value: &[char], index: isize) -> bool {
         (Self::contains(value, 0, 4, vec!["VAN ", "VON "])
             || Self::contains(value, 0, 3, vec!["SCH"]))
             || (index > 1
@@ -514,7 +521,7 @@ impl DoubleMetaphone {
                     || (index as usize) + 1 == value.len() - 1))
     }
 
-    fn handle_cc(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_cc(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         if Self::contains(value, index + 2, 1, vec!["I", "E", "H"])
             && !Self::contains(value, index + 2, 2, vec!["HU"])
         {
@@ -536,7 +543,7 @@ impl DoubleMetaphone {
         }
     }
 
-    fn handle_d(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_d(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         if Self::contains(value, index, 2, vec!["DG"]) {
             if Self::contains(value, index + 2, 1, vec!["I", "E", "Y"]) {
                 result.append_char('J', None);
@@ -555,7 +562,7 @@ impl DoubleMetaphone {
     }
 
     fn handle_g(
-        value: &str,
+        value: &[char],
         result: &mut DoubleMetaphoneResult,
         index: isize,
         slavo_germanic: bool,
@@ -621,7 +628,7 @@ impl DoubleMetaphone {
         }
     }
 
-    fn handle_gh(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_gh(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         // Unwrap is safe in the first if because index > 0
         if index > 0
             && !(is_vowel(
@@ -658,7 +665,7 @@ impl DoubleMetaphone {
         }
     }
 
-    fn handle_h(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_h(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         //-- only keep if first & before vowel or between 2 vowels --//
         if (index == 0
             || is_vowel(
@@ -679,7 +686,7 @@ impl DoubleMetaphone {
     }
 
     fn handle_j(
-        value: &str,
+        value: &[char],
         result: &mut DoubleMetaphoneResult,
         index: isize,
         slavo_germanic: bool,
@@ -725,7 +732,7 @@ impl DoubleMetaphone {
         }
     }
 
-    fn handle_l(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_l(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         if Self::char_at(value, index + 1) == Some('L') {
             if Self::condition_l0(value, index) {
                 result.append_char_primary('L');
@@ -739,7 +746,7 @@ impl DoubleMetaphone {
         }
     }
 
-    fn condition_l0(value: &str, index: isize) -> bool {
+    fn condition_l0(value: &[char], index: isize) -> bool {
         if value.len() >= 3
             && (index as usize) == value.len() - 3
             && index > 0
@@ -755,7 +762,7 @@ impl DoubleMetaphone {
             && Self::contains(value, index - 1, 4, vec!["ALLE"])
     }
 
-    fn condition_m0(value: &str, index: isize) -> bool {
+    fn condition_m0(value: &[char], index: isize) -> bool {
         if Self::char_at(value, index + 1) == Some('M') {
             return true;
         }
@@ -766,7 +773,7 @@ impl DoubleMetaphone {
                 || Self::contains(value, index + 2, 2, vec!["ER"]))
     }
 
-    fn handle_p(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_p(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         if Self::char_at(value, index + 1) == Some('H') {
             result.append_char('F', None);
             1
@@ -781,7 +788,7 @@ impl DoubleMetaphone {
     }
 
     fn handle_r(
-        value: &str,
+        value: &[char],
         result: &mut DoubleMetaphoneResult,
         index: isize,
         slavo_germanic: bool,
@@ -803,7 +810,7 @@ impl DoubleMetaphone {
     }
 
     fn handle_s(
-        value: &str,
+        value: &[char],
         result: &mut DoubleMetaphoneResult,
         index: isize,
         slavo_germanic: bool,
@@ -866,7 +873,7 @@ impl DoubleMetaphone {
         }
     }
 
-    fn handle_sc(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_sc(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         if Self::char_at(value, index + 2) == Some('H') {
             //-- Schlesinger's rule --//
             if Self::contains(
@@ -901,7 +908,7 @@ impl DoubleMetaphone {
         2
     }
 
-    fn handle_t(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_t(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         if Self::contains(value, index, 4, vec!["TION"])
             || Self::contains(value, index, 3, vec!["TIA", "TCH"])
         {
@@ -930,7 +937,7 @@ impl DoubleMetaphone {
         }
     }
 
-    fn handle_w(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_w(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         if Self::contains(value, index, 2, vec!["WR"]) {
             //-- can also be in middle of word --//
             result.append_char('R', None);
@@ -979,7 +986,7 @@ impl DoubleMetaphone {
         }
     }
 
-    fn handle_x(value: &str, result: &mut DoubleMetaphoneResult, index: isize) -> usize {
+    fn handle_x(value: &[char], result: &mut DoubleMetaphoneResult, index: isize) -> usize {
         if index == 0 {
             result.append_char('S', None);
             0
@@ -1000,7 +1007,7 @@ impl DoubleMetaphone {
     }
 
     fn handle_z(
-        value: &str,
+        value: &[char],
         result: &mut DoubleMetaphoneResult,
         index: isize,
         slavo_germanic: bool,
@@ -3551,6 +3558,38 @@ mod tests {
             ("pier", "P", "PR"),
             ("tier", "T", "TR"),
             ("hier", "H", "HR"),
+        ] {
+            assert_eq!(encoder.encode(value), primary, "{value}");
+            assert_eq!(encoder.encode_alternate(value), alternate, "{value}");
+        }
+    }
+
+    // Expected values are from Apache commons-codec 1.17.1 `DoubleMetaphone`.
+    #[test]
+    fn test_non_ascii_letters() {
+        let encoder = DoubleMetaphone::default();
+
+        for (value, primary, alternate) in [
+            ("José", "JS", "AS"),
+            ("Zoë", "S", "S"),
+            ("Gómez", "KMS", "KMS"),
+            ("Besançon", "PSNS", "PSNS"),
+            ("Acuña", "AKN", "AKN"),
+            ("Schrödinger", "XRTN", "SRTN"),
+        ] {
+            assert_eq!(encoder.encode(value), primary, "{value}");
+            assert_eq!(encoder.encode_alternate(value), alternate, "{value}");
+        }
+    }
+
+    #[test]
+    fn test_non_ascii_letters_unbounded() {
+        let encoder = DoubleMetaphone::new(None);
+
+        for (value, primary, alternate) in [
+            ("Frédéric", "FRTRK", "FRTRK"),
+            ("Schrödinger", "XRTNKR", "SRTNJR"),
+            ("Kierkegaård", "KRKKRT", "KRKKRT"),
         ] {
             assert_eq!(encoder.encode(value), primary, "{value}");
             assert_eq!(encoder.encode_alternate(value), alternate, "{value}");
